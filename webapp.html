@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OTP KING</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #16a34a;
+      --red: #dc2626;
+      --gold: #f59e0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #3b82f6;
+        --accent-soft: #1e3a5f;
+        --green: #22c55e;
+        --red: #ef4444;
+        --gold: #fbbf24;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+      min-height: 100vh;
+    }
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; }
+    .brand .crown { font-size: 20px; }
+    .bal-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700; font-size: 13px;
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 8px 0 10px;
+    }
+    .section-title { font-size: 16px; font-weight: 700; }
+    .sort-btn {
+      font-size: 12px; font-weight: 600;
+      background: var(--card); color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .search-box {
+      position: relative; margin-bottom: 12px;
+    }
+    .search-box input {
+      width: 100%; padding: 11px 14px 11px 38px;
+      border-radius: 14px; border: 1.5px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 14px; outline: none; transition: border-color .15s;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-box .s-icon {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      font-size: 15px; opacity: .7;
+    }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; transition: transform .08s, border-color .15s;
+    }
+    .item-card:active { transform: scale(0.99); }
+    .item-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .item-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .logo-wrap {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: #f1f5f9; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .logo-wrap img { width: 22px; height: 22px; object-fit: contain; }
+    .flag-wrap {
+      width: 34px; height: 24px; border-radius: 5px;
+      overflow: hidden; flex-shrink: 0; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; background: #f1f5f9;
+    }
+    .flag-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .fallback-badge {
+      font-weight: 800; font-size: 14px; color: var(--accent);
+    }
+    .item-name {
+      font-weight: 600; font-size: 14px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .item-right { text-align: right; flex-shrink: 0; margin-left: 8px; }
+    .price-row { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+    .from-txt { font-size: 11px; color: var(--muted); }
+    .price-pill {
+      background: var(--bg); color: var(--text);
+      font-weight: 700; font-size: 13px;
+      padding: 3px 8px; border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .qty-txt { font-size: 11px; color: var(--green); font-weight: 600; margin-top: 3px; }
+    .buy-btn {
+      background: var(--accent); color: #fff; border: none;
+      font-weight: 700; font-size: 12px;
+      padding: 6px 12px; border-radius: 9px; cursor: pointer;
+    }
+    .buy-btn:disabled { opacity: .6; }
+    .show-more {
+      width: 100%; margin-top: 10px; padding: 10px;
+      background: transparent; border: none; color: var(--accent);
+      font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .divider { height: 1px; background: var(--border); margin: 18px 0 14px; }
+    .order-box {
+      background: var(--card); border: 1.5px solid var(--accent);
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+    }
+    .phone-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg); padding: 10px 12px; border-radius: 10px;
+      margin: 10px 0; font-family: monospace; font-size: 16px; font-weight: 700;
+    }
+    .otp-banner {
+      background: rgba(22, 163, 74, 0.12); color: var(--green);
+      border: 1px solid var(--green); border-radius: 10px;
+      padding: 10px 12px; margin: 10px 0; font-weight: 700; font-size: 15px;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-outline {
+      flex: 1; padding: 9px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn-danger {
+      flex: 1; padding: 9px; border-radius: 10px;
+      border: none; background: var(--red); color: #fff;
+      font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0 10px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 12px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; padding: 2px 18px;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn span.ic { font-size: 18px; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 14px; }
+    .lock-screen {
+      max-width: 420px; margin: 40px auto; background: var(--card);
+      border: 1px solid var(--border); border-radius: 18px; padding: 24px; text-align: center;
+    }
+    .lock-screen h2 { margin-bottom: 10px; }
+    .lock-screen p { color: var(--muted); font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+    .lock-screen a, .lock-screen button {
+      display: block; width: 100%; padding: 12px; border-radius: 12px;
+      font-weight: 700; text-decoration: none; margin-top: 8px; cursor: pointer;
+    }
+    .lock-screen a { background: var(--accent); color: #fff; }
+    .lock-screen button { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 50; display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,.25);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="header">
+    <div class="brand"><span class="crown">👑</span> OTP KING</div>
+    <div class="bal-pill" id="balPill" onclick="switchTab('topup')">$0.00</div>
+  </div>
+
+  <!-- Force-Join Lock Screen -->
+  <div id="lockScreen" class="container hidden">
+    <div class="lock-screen">
+      <h2>🔒 Channel Join Required</h2>
+      <p>OTP KING use karne ke liye pehle hamara official channel join karna lazmi hai.</p>
+      <a id="joinLink" href="https://t.me/otpkingofficial" target="_blank">📢 Join Official Channel</a>
+      <button onclick="boot()">✅ I Joined — Verify</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="mainApp" class="container hidden">
+
+    <!-- Active Order Box -->
+    <div id="activeOrderBox" class="order-box hidden"></div>
+
+    <!-- TAB: SERVICES -->
+    <div id="tabServices">
+      <div class="section-head">
+        <div class="section-title">1. Select service</div>
+      </div>
+      <div class="search-box">
+        <span class="s-icon">🔍</span>
+        <input type="text" id="serviceSearch" placeholder="Find website or app" oninput="renderServices()" />
+      </div>
+      <div class="list" id="servicesList">
+        <div class="empty">Loading services...</div>
+      </div>
+      <button id="showAllServicesBtn" class="show-more hidden" onclick="toggleAllServices()"></button>
+
+      <div id="countrySection" class="hidden">
+        <div class="divider"></div>
+        <div class="section-head">
+          <div class="section-title" id="countrySectionTitle">2. Select country</div>
+          <button class="sort-btn" id="sortToggleBtn" onclick="toggleSort()">⭐ Popular</button>
+        </div>
+        <div class="search-box">
+          <span class="s-icon">🔍</span>
+          <input type="text" id="countrySearch" placeholder="Find country" oninput="renderCountries()" />
+        </div>
+        <div class="list" id="countriesList"></div>
+        <button id="showAllCountriesBtn" class="show-more hidden" onclick="toggleAllCountries()"></button>
+      </div>
+    </div>
+
+    <!-- TAB: ORDERS -->
+    <div id="tabOrders" class="hidden">
+      <div class="section-head">
+        <div class="section-title">📦 My Recent Orders</div>
+        <button class="sort-btn" onclick="loadOrders()">🔄 Refresh</button>
+      </div>
+      <div class="list" id="ordersList"><div class="empty">Loading orders...</div></div>
+    </div>
+
+    <!-- TAB: TOPUP -->
+    <div id="tabTopup" class="hidden">
+      <div class="section-head">
+        <div class="section-title">💳 TopUp Wallet</div>
+      </div>
+      <div class="item-card" style="flex-direction:column; align-items:flex-start; gap:10px; cursor:default;">
+        <div><strong>👤 User ID:</strong> <code id="profileUid">-</code></div>
+        <div><strong>💰 Current Balance:</strong> <span id="profileBal" style="color:var(--green);font-weight:700;">$0.00</span></div>
+        <div style="font-size:13px; color:var(--muted); line-height:1.5;">
+          • JazzCash / EasyPaisa / Bank / USDT<br/>
+          • Payment screenshot aur apna User ID admin ko bhejein — balance foran add ho jayega!
+        </div>
+        <button class="buy-btn" style="width:100%; padding:11px; font-size:14px;" onclick="openSupport()">📩 Contact Admin to TopUp</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navServices" onclick="switchTab('services')">
+      <span class="ic">📱</span><span>Services</span>
+    </button>
+    <button class="nav-btn" id="navOrders" onclick="switchTab('orders')">
+      <span class="ic">📦</span><span>Orders</span>
+    </button>
+    <button class="nav-btn" id="navTopup" onclick="switchTab('topup')">
+      <span class="ic">💳</span><span>TopUp</span>
+    </button>
+  </div>
+
+  <script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let initData = tg ? tg.initData : "";
+    let me = null;
+    let allServices = [];
+    let showAllSvc = false;
+    let selectedService = null;
+    let allCountries = [];
+    let showAllCnt = false;
+    let sortMode = "pop";
+    let activeOrder = null;
+    let pollTimer = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json", "X-Telegram-Init-Data": initData }, opts.headers || {});
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      return res.json();
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
+    function logoImgTag(svc) {
+      const cdn1 = svc.icon_url;
+      const cdn2 = svc.fallback_icon_url;
+      const letter = (svc.name || "?").charAt(0).toUpperCase();
+      return `<img src="${cdn1}" alt="" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${cdn2}';}else{this.parentNode.innerHTML='<span class=fallback-badge>${letter}</span>';}" />`;
+    }
+
+    function flagImgTag(item) {
+      if (item.flag_url) {
+        return `<img src="${item.flag_url}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='${item.flag}'" />`;
+      }
+      return `<span>${item.flag || "🏳️"}</span>`;
+    }
+
+    async function boot() {
+      const data = await api("/api/me");
+      if (!data.ok) {
+        if (data.error === "not_joined") {
+          document.getElementById("joinLink").href = data.channel_url || "https://t.me/otpkingofficial";
+          document.getElementById("lockScreen").classList.remove("hidden");
+          document.getElementById("mainApp").classList.add("hidden");
+          return;
+        }
+        showToast(data.error || "Auth error — open inside Telegram bot");
+        return;
+      }
+      me = data;
+      document.getElementById("lockScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      updateBalanceUI(data.balance_formatted);
+      document.getElementById("profileUid").textContent = data.user_id;
+
+      const sRes = await api("/api/services");
+      if (sRes.ok) {
+        allServices = sRes.services || [];
+        renderServices();
+      }
+    }
+
+    function updateBalanceUI(formatted) {
+      document.getElementById("balPill").textContent = formatted;
+      document.getElementById("profileBal").textContent = formatted;
+    }
+
+    function renderServices() {
+      const q = document.getElementById("serviceSearch").value.trim().toLowerCase();
+      let list = allServices;
+      if (q) {
+        list = allServices.filter(s => s.name.toLowerCase().includes(q) || s.slug.toLowerCase().includes(q));
+      }
+      const limit = (q || showAllSvc) ? list.length : 8;
+      const visible = list.slice(0, limit);
+
+      const el = document.getElementById("servicesList");
+      if (!visible.length) {
+        el.innerHTML = `<div class="empty">No matching services found.</div>`;
+        document.getElementById("showAllServicesBtn").classList.add("hidden");
+        return;
+      }
+
+      el.innerHTML = visible.map(s => `
+        <div class="item-card ${selectedService && selectedService.slug === s.slug ? 'selected' : ''}" onclick="selectService('${s.slug}')">
+          <div class="item-left">
+            <div class="logo-wrap">${logoImgTag(s)}</div>
+            <div style="min-width:0;">
+              <div class="item-name">${s.name}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="price-row">
+              <span class="from-txt">from</span>
+              <span class="price-pill">${s.price_formatted}</span>
+            </div>
+            <div class="qty-txt">${fmtNum(s.qty)} numbers</div>
+          </div>
+        </div>
+      `).join("");
+
+      const btn = document.getElementById("showAllServicesBtn");
+      if (!q && list.length > 8) {
+        btn.classList.remove("hidden");
+        btn.textContent = showAllSvc ? "Show less ▲" : `Show all ${list.length} ⌄`;
+      } else {
+        btn.classList.add("hidden");
+      }
+    }
+
+    function toggleAllServices() {
+      showAllSvc = !showAllSvc;
+      renderServices();
+    }
+
+    async function selectService(slug) {
+      selectedService = allServices.find(s => s.slug === slug) || { slug, name: slug };
+      showAllCnt = false;
+      renderServices();
+
+      const sec = document.getElementById("countrySection");
+      sec.classList.remove("hidden");
+      document.getElementById("countrySectionTitle").textContent = `2. Select country (${selectedService.name})`;
+      document.getElementById("countriesList").innerHTML = `<div class="empty">⏳ Loading countries...</div>`;
+      document.getElementById("showAllCountriesBtn").classList.add("hidden");
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      const res = await api(`/api/countries?service=${encodeURIComponent(slug)}&sort=${sortMode}`);
+      if (!res.ok) {
+        document.getElementById("countriesList").innerHTML = `<div class="empty">Failed to load countries.</div>`;
+        return;
+      }
+      allCountries = res.countries || [];
+      renderCountries();
+    }
+
+    function toggleSort() {
+      sortMode = (sortMode === "pop") ? "cheap" : "pop";
+      document.getElementById("sortToggleBtn").textContent = sortMode === "pop" ? "⭐ Popular" : "💰 Cheapest";
+      if (selectedService) selectService(selectedService.slug);
+    }
+
+    function renderCountries() {
+      const q = document.getElementById("countrySearch").value.trim().toLowerCase();
+      let list = allCountries;
+      if (q) {
+        list = allCountries.filter(c => c.country_name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q));
+      }
+      const limit = (q || showAllCnt) ? list.length : 8;
+      const visible = list.slice(0, limit);
+
+      const el = document.getElementById("countriesList");
+      if (!visible.length) {
+        el.innerHTML = `<div class="empty">No countries in stock right now.</div>`;
+        document.getElementById("showAllCountriesBtn").classList.add("hidden");
+        return;
+      }
+
+      el.innerHTML = visible.map(c => `
+        <div class="item-card" onclick="buyNumber('${selectedService.slug}', '${c.country}', '${c.operator}')">
+          <div class="item-left">
+            <div class="flag-wrap">${flagImgTag(c)}</div>
+            <div style="min-width:0;">
+              <div class="item-name">${c.country_name}</div>
+              <div class="item-sub">${fmtNum(c.total_count)} avail • ${c.operator}</div>
+            </div>
+          </div>
+          <div class="item-right" style="display:flex;align-items:center;gap:8px;">
+            <span class="price-pill">${c.price_formatted}</span>
+            <button class="buy-btn" onclick="event.stopPropagation(); buyNumber('${selectedService.slug}', '${c.country}', '${c.operator}')">Buy</button>
+          </div>
+        </div>
+      `).join("");
+
+      const btn = document.getElementById("showAllCountriesBtn");
+      if (!q && list.length > 8) {
+        btn.classList.remove("hidden");
+        btn.textContent = showAllCnt ? "Show less ▲" : `Show all ${list.length} ⌄`;
+      } else {
+        btn.classList.add("hidden");
+      }
+    }
+
+    function toggleAllCountries() {
+      showAllCnt = !showAllCnt;
+      renderCountries();
+    }
+
+    async function buyNumber(service, country, operator) {
+      showToast("⏳ Purchasing number...");
+      const res = await api("/api/buy", {
+        method: "POST",
+        body: JSON.stringify({ service, country, operator }),
+      });
+      if (!res.ok) {
+        showToast("❌ " + (res.error || "Purchase failed"));
+        return;
+      }
+      updateBalanceUI(res.balance_formatted);
+      activeOrder = res.order;
+      renderActiveOrder();
+      startOrderPolling(activeOrder.order_id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("✅ Number purchased!");
+    }
+
+    function renderActiveOrder() {
+      const box = document.getElementById("activeOrderBox");
+      if (!activeOrder) { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      const otpHtml = activeOrder.sms_code
+        ? `<div class="otp-banner">🔑 OTP Code: <span style="font-family:monospace;">${activeOrder.sms_code}</span></div>`
+        : `<div style="font-size:13px; color:var(--muted);">⏳ Waiting for SMS OTP (auto-refreshing)...</div>`;
+      const cancelBtn = activeOrder.status === "PENDING"
+        ? `<button class="btn-danger" onclick="cancelActiveOrder(${activeOrder.order_id})">❌ Cancel & Refund</button>`
+        : `<button class="btn-outline" onclick="activeOrder=null;renderActiveOrder();">Close</button>`;
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>📲 ${activeOrder.service_name} (${activeOrder.country_name})</strong>
+          <span style="font-size:12px;color:var(--muted);">#${activeOrder.order_id} • ${activeOrder.status}</span>
+        </div>
+        <div class="phone-row">
+          <span>${activeOrder.phone}</span>
+          <button class="sort-btn" onclick="copyText('${activeOrder.phone}')">📋 Copy</button>
+        </div>
+        ${otpHtml}
+        <div class="btn-row">
+          <button class="btn-outline" onclick="checkOrderNow(${activeOrder.order_id})">🔄 Check OTP</button>
+          ${cancelBtn}
+        </div>
+      `;
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => showToast("📋 Copied: " + txt));
+    }
+
+    function startOrderPolling(orderId) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => checkOrderNow(orderId, true), 5000);
+    }
+
+    async function checkOrderNow(orderId, silent = false) {
+      const res = await api(`/api/order/${orderId}`);
+      if (!res.ok) return;
+      activeOrder = res.order;
+      if (res.balance_formatted) updateBalanceUI(res.balance_formatted);
+      renderActiveOrder();
+      if (activeOrder.status !== "PENDING") {
+        if (pollTimer) clearInterval(pollTimer);
+        if (activeOrder.sms_code) showToast("🎉 OTP Received: " + activeOrder.sms_code);
+      } else if (!silent) {
+        showToast("⏳ Abhi OTP nahi aaya...");
+      }
+    }
+
+    async function cancelActiveOrder(orderId) {
+      const res = await api(`/api/cancel/${orderId}`, { method: "POST" });
+      if (!res.ok) { showToast("❌ " + (res.error || "Cancel failed")); return; }
+      if (pollTimer) clearInterval(pollTimer);
+      updateBalanceUI(res.balance_formatted);
+      activeOrder.status = "CANCELED";
+      renderActiveOrder();
+      showToast("✅ Canceled & refunded!");
+    }
+
+    async function loadOrders() {
+      const el = document.getElementById("ordersList");
+      el.innerHTML = `<div class="empty">Loading...</div>`;
+      const res = await api("/api/orders");
+      if (!res.ok || !res.orders.length) {
+        el.innerHTML = `<div class="empty">Abhi koi order nahi hai.</div>`;
+        return;
+      }
+      el.innerHTML = res.orders.map(o => `
+        <div class="item-card" style="cursor:default;">
+          <div>
+            <div class="item-name">${o.service_name} (${o.country_name})</div>
+            <div class="item-sub" style="font-family:monospace;">${o.phone} • #${o.order_id}</div>
+            ${o.sms_code ? `<div style="color:var(--green);font-weight:700;font-size:13px;margin-top:4px;">🔑 OTP: ${o.sms_code}</div>` : ""}
+          </div>
+          <div class="item-right">
+            <span class="price-pill">${o.status}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function switchTab(tab) {
+      ["Services", "Orders", "Topup"].forEach(t => {
+        document.getElementById("tab" + t).classList.toggle("hidden", t.toLowerCase() !== tab);
+        document.getElementById("nav" + t).classList.toggle("active", t.toLowerCase() === tab);
+      });
+      if (tab === "orders") loadOrders();
+    }
+
+    function openSupport() {
+      const url = me && me.support_url ? me.support_url : "https://t.me/otpkingofficial";
+      if (tg) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    }
+
+    boot();
+  </script>
+</body>
+</html>

@@ -1,1 +1,1 @@
-worker: python otp_king_bot.py
+web: python otp_king_bot.py

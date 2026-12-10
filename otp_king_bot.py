@@ -1,13 +1,19 @@
 import asyncio
+import hashlib
+import hmac
 import html
+import json
 import logging
 import os
 import sqlite3
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import parse_qsl
 
 import aiohttp
+from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatMemberStatus, ParseMode
@@ -21,8 +27,10 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    MenuButtonWebApp,
     Message,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 from dotenv import load_dotenv
 
@@ -44,6 +52,10 @@ ADMIN_IDS = {
 CURRENCY = os.getenv("CURRENCY", "USD").strip()
 PRICE_MULTIPLIER = float(os.getenv("PRICE_MULTIPLIER", "0.015"))
 DB_PATH = os.getenv("DB_PATH", "otp_king.db").strip()
+PORT = int(os.getenv("PORT", "8080"))
+_railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+WEBAPP_URL = os.getenv("WEBAPP_URL", f"https://{_railway_domain}" if _railway_domain else "").strip().rstrip("/")
+WEBAPP_HTML_PATH = Path(__file__).resolve().parent / "webapp.html"
 
 FIVESIM_BASE_URL = "https://5sim.net/v1"
 SERVICES_PER_PAGE = 10
@@ -845,9 +857,15 @@ def build_services_keyboard(services: List[Dict[str, Any]], page: int = 0) -> In
     start = page * SERVICES_PER_PAGE
     chunk = services[start : start + SERVICES_PER_PAGE]
 
-    rows: List[List[InlineKeyboardButton]] = [
-        [InlineKeyboardButton(text="🔍 Find website or app", callback_data="search_service")]
-    ]
+    rows: List[List[InlineKeyboardButton]] = []
+    if WEBAPP_URL:
+        rows.append([
+            InlineKeyboardButton(
+                text="🚀 Open OTP KING Mini App (5sim UI)",
+                web_app=WebAppInfo(url=WEBAPP_URL),
+            )
+        ])
+    rows.append([InlineKeyboardButton(text="🔍 Find website or app", callback_data="search_service")])
 
     for item in chunk:
         icon = item["icon"]
@@ -1538,6 +1556,330 @@ async def cmd_stats(message: Message) -> None:
 
 
 # ==============================================================================
+# CDN ICON & MINI APP API SERVER
+# ==============================================================================
+SIMPLE_ICON_SLUGS = {
+    "twitter": "x",
+    "vkontakte": "vk",
+    "microsoft": "microsoft",
+    "amazon": "amazon",
+    "openai": "openai",
+    "google": "google",
+    "facebook": "facebook",
+    "instagram": "instagram",
+    "whatsapp": "whatsapp",
+    "telegram": "telegram",
+    "tiktok": "tiktok",
+    "discord": "discord",
+    "apple": "apple",
+    "paypal": "paypal",
+    "uber": "uber",
+    "netflix": "netflix",
+    "snapchat": "snapchat",
+    "yahoo": "yahoo",
+    "viber": "viber",
+    "steam": "steam",
+    "tinder": "tinder",
+    "linkedin": "linkedin",
+    "airbnb": "airbnb",
+    "ebay": "ebay",
+    "spotify": "spotify",
+    "wechat": "wechat",
+    "signal": "signal",
+    "line": "line",
+    "roblox": "roblox",
+    "binance": "binance",
+    "coinbase": "coinbase",
+    "wise": "wise",
+    "revolut": "revolut",
+    "shopee": "shopee",
+    "aliexpress": "aliexpress",
+    "reddit": "reddit",
+    "twitch": "twitch",
+    "pinterest": "pinterest",
+    "fiverr": "fiverr",
+    "upwork": "upwork",
+    "nike": "nike",
+    "adidas": "adidas",
+    "foodpanda": "foodpanda",
+    "bolt": "bolt",
+    "grab": "grab",
+    "lyft": "lyft",
+    "doordash": "doordash",
+    "deliveroo": "deliveroo",
+    "claude": "anthropic",
+}
+
+
+def service_cdn_urls(slug: str) -> Tuple[str, str]:
+    clean = slug.lower().strip()
+    si_slug = SIMPLE_ICON_SLUGS.get(clean, clean)
+    primary = f"https://cdn.simpleicons.org/{si_slug}"
+    fallback = f"https://www.google.com/s2/favicons?domain={clean}.com&sz=64"
+    return primary, fallback
+
+
+def flag_emoji_to_cdn_url(flag_emoji: str) -> str:
+    """Converts regional indicator flag emoji (e.g. 🇺🇸) to FlagCDN URL."""
+    chars = [ord(ch) - 0x1F1E6 + ord("a") for ch in flag_emoji if 0x1F1E6 <= ord(ch) <= 0x1F1FF]
+    if len(chars) == 2:
+        iso2 = "".join(chr(c) for c in chars)
+        return f"https://flagcdn.com/w40/{iso2}.png"
+    return ""
+
+
+def verify_telegram_init_data(init_data: str) -> Optional[Dict[str, Any]]:
+    """Verifies Telegram WebApp initData HMAC-SHA256 signature and returns user dict."""
+    if not init_data or not BOT_TOKEN:
+        return None
+    try:
+        parsed = dict(parse_qsl(init_data, keep_blank_values=True))
+        received_hash = parsed.pop("hash", "")
+        if not received_hash:
+            return None
+        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode("utf-8"), hashlib.sha256).digest()
+        calc_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calc_hash, received_hash):
+            return None
+        user_raw = parsed.get("user")
+        return json.loads(user_raw) if user_raw else None
+    except Exception:
+        return None
+
+
+def create_web_app(bot: Bot) -> web.Application:
+    app = web.Application()
+
+    async def get_authed_user(request: web.Request) -> Tuple[Optional[Dict[str, Any]], Optional[web.Response]]:
+        init_data = request.headers.get("X-Telegram-Init-Data", "")
+        tg_user = verify_telegram_init_data(init_data)
+        if not tg_user or "id" not in tg_user:
+            return None, web.json_response({"ok": False, "error": "Please open this app inside Telegram bot."}, status=401)
+        uid = int(tg_user["id"])
+        if not await is_user_joined(bot, uid):
+            return None, web.json_response({"ok": False, "error": "not_joined", "channel_url": CHANNEL_URL}, status=403)
+        full_name = " ".join(filter(None, [tg_user.get("first_name", ""), tg_user.get("last_name", "")])).strip() or "User"
+        upsert_user(uid, tg_user.get("username", ""), full_name)
+        return {"id": uid, "full_name": full_name, "username": tg_user.get("username", "")}, None
+
+    async def handle_index(_request: web.Request) -> web.Response:
+        if WEBAPP_HTML_PATH.exists():
+            return web.FileResponse(WEBAPP_HTML_PATH)
+        return web.Response(text="OTP KING Mini App HTML not found.", status=404)
+
+    async def handle_me(request: web.Request) -> web.Response:
+        user, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        bal = get_balance(user["id"])
+        return web.json_response({
+            "ok": True,
+            "user_id": user["id"],
+            "full_name": user["full_name"],
+            "balance": bal,
+            "balance_formatted": format_price(bal),
+            "currency": CURRENCY,
+            "support_url": f"https://t.me/{SUPPORT_USERNAME.lstrip('@')}",
+        })
+
+    async def handle_services(request: web.Request) -> web.Response:
+        _, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        services = await fivesim.get_all_services()
+        payload = []
+        for s in services:
+            icon_url, fallback_url = service_cdn_urls(s["slug"])
+            payload.append({
+                "slug": s["slug"],
+                "name": s["name"],
+                "icon": s["icon"],
+                "icon_url": icon_url,
+                "fallback_icon_url": fallback_url,
+                "price": s["price"],
+                "price_formatted": format_price(s["price"]),
+                "qty": s["qty"],
+            })
+        return web.json_response({"ok": True, "services": payload})
+
+    async def handle_countries(request: web.Request) -> web.Response:
+        _, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        service = request.query.get("service", "").strip().lower()
+        sort_mode = request.query.get("sort", "pop").strip().lower()
+        if not service:
+            return web.json_response({"ok": False, "error": "service required"}, status=400)
+        offers = sort_offers(await fivesim.get_service_offers(service), sort_mode)
+        payload = []
+        for o in offers:
+            payload.append({
+                "country": o["country"],
+                "country_name": o["country_name"],
+                "flag": o["flag"],
+                "flag_url": flag_emoji_to_cdn_url(o["flag"]),
+                "operator": o["operator"],
+                "price": o["price"],
+                "price_formatted": format_price(o["price"]),
+                "count": o["count"],
+                "total_count": o.get("total_count", o["count"]),
+            })
+        return web.json_response({"ok": True, "countries": payload})
+
+    async def handle_buy(request: web.Request) -> web.Response:
+        user, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        body = await request.json()
+        service = str(body.get("service", "")).strip().lower()
+        country = str(body.get("country", "")).strip().lower()
+        operator = str(body.get("operator", "")).strip().lower()
+
+        offers = await fivesim.get_service_offers(service)
+        selected = next((o for o in offers if o["country"] == country and o["operator"] == operator), None)
+        if not selected:
+            return web.json_response({"ok": False, "error": "Stock khatam ho gaya hai, refresh karein."})
+
+        price = float(selected["price"])
+        bal = get_balance(user["id"])
+        if bal < price:
+            return web.json_response({
+                "ok": False,
+                "error": f"Balance kam hai! Required: {format_price(price)}, Balance: {format_price(bal)}",
+            })
+
+        order_data, err = await fivesim.buy_activation(country, operator, service)
+        if err or not order_data:
+            return web.json_response({"ok": False, "error": err or "Purchase failed"})
+
+        order_id = int(order_data["id"])
+        phone = str(order_data["phone"])
+        new_bal = change_balance(user["id"], -price)
+        create_order_record(order_id, user["id"], service, country, operator, phone, price, "PENDING")
+
+        flag, cname = country_flag_and_name(country)
+        try:
+            await bot.send_message(
+                user["id"],
+                "✅ <b>Number Purchased (Mini App)</b>\n\n"
+                f"🆔 Order ID: <code>{order_id}</code>\n"
+                f"{service_icon(service)} Service: <b>{service_label(service)}</b>\n"
+                f"{flag} Country: <b>{cname}</b>\n"
+                f"📱 Phone: <code>{phone}</code>\n"
+                f"💸 Cost: <b>{format_price(price)}</b>",
+                reply_markup=order_action_keyboard(order_id),
+            )
+        except Exception:
+            pass
+
+        asyncio.create_task(poll_order_otp(bot, user["id"], order_id))
+
+        return web.json_response({
+            "ok": True,
+            "balance": new_bal,
+            "balance_formatted": format_price(new_bal),
+            "order": {
+                "order_id": order_id,
+                "service": service,
+                "service_name": service_label(service),
+                "country": country,
+                "country_name": cname,
+                "phone": phone,
+                "price": price,
+                "status": "PENDING",
+                "sms_code": "",
+            },
+        })
+
+    async def handle_order_status(request: web.Request) -> web.Response:
+        user, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        order_id = int(request.match_info["order_id"])
+        rec = get_order_record(order_id)
+        if not rec or int(rec["user_id"]) != user["id"]:
+            return web.json_response({"ok": False, "error": "Order not found"}, status=404)
+
+        if rec["status"] == "PENDING":
+            data = await fivesim.check_order(order_id)
+            if data:
+                sms_list = data.get("sms") or []
+                status = str(data.get("status", "")).upper()
+                if sms_list:
+                    latest = sms_list[-1]
+                    code = str(latest.get("code") or latest.get("text") or "N/A")
+                    update_order_status(order_id, "RECEIVED", code)
+                    await fivesim.finish_order(order_id)
+                    rec["status"] = "RECEIVED"
+                    rec["sms_code"] = code
+                elif status in {"CANCELED", "TIMEOUT", "BANNED"}:
+                    refund_order_once(order_id, status)
+                    rec["status"] = status
+
+        _, cname = country_flag_and_name(rec["country"])
+        bal = get_balance(user["id"])
+        return web.json_response({
+            "ok": True,
+            "balance_formatted": format_price(bal),
+            "order": {
+                "order_id": rec["order_id"],
+                "service": rec["service"],
+                "service_name": service_label(rec["service"]),
+                "country": rec["country"],
+                "country_name": cname,
+                "phone": rec["phone"],
+                "price": rec["price"],
+                "status": rec["status"],
+                "sms_code": rec["sms_code"],
+            },
+        })
+
+    async def handle_cancel_order(request: web.Request) -> web.Response:
+        user, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        order_id = int(request.match_info["order_id"])
+        rec = get_order_record(order_id)
+        if not rec or int(rec["user_id"]) != user["id"]:
+            return web.json_response({"ok": False, "error": "Order not found"}, status=404)
+        if rec["status"] != "PENDING":
+            return web.json_response({"ok": False, "error": "Order already closed"})
+        await fivesim.cancel_order(order_id)
+        refund_order_once(order_id, "CANCELED")
+        bal = get_balance(user["id"])
+        return web.json_response({"ok": True, "balance_formatted": format_price(bal)})
+
+    async def handle_orders_list(request: web.Request) -> web.Response:
+        user, err_resp = await get_authed_user(request)
+        if err_resp:
+            return err_resp
+        rows = get_user_orders(user["id"], limit=20)
+        orders = []
+        for r in rows:
+            _, cname = country_flag_and_name(r["country"])
+            orders.append({
+                "order_id": r["order_id"],
+                "service_name": service_label(r["service"]),
+                "country_name": cname,
+                "phone": r["phone"],
+                "status": r["status"],
+                "sms_code": r["sms_code"],
+            })
+        return web.json_response({"ok": True, "orders": orders})
+
+    app.router.add_get("/", handle_index)
+    app.router.add_get("/api/me", handle_me)
+    app.router.add_get("/api/services", handle_services)
+    app.router.add_get("/api/countries", handle_countries)
+    app.router.add_post("/api/buy", handle_buy)
+    app.router.add_get("/api/order/{order_id}", handle_order_status)
+    app.router.add_post("/api/cancel/{order_id}", handle_cancel_order)
+    app.router.add_get("/api/orders", handle_orders_list)
+    return app
+
+
+# ==============================================================================
 # ENTRYPOINT
 # ==============================================================================
 async def main() -> None:
@@ -1549,8 +1891,27 @@ async def main() -> None:
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
 
+    # Start embedded Mini App HTTP server (Railway routes $PORT here)
+    web_app = create_web_app(bot)
+    runner = web.AppRunner(web_app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", PORT)
+    await site.start()
+    logger.info("Mini App Web Server listening on 0.0.0.0:%s (WEBAPP_URL=%s)", PORT, WEBAPP_URL or "not set")
+
+    if WEBAPP_URL:
+        try:
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="👑 OTP KING", web_app=WebAppInfo(url=WEBAPP_URL))
+            )
+        except Exception as exc:
+            logger.warning("Could not set chat menu button: %s", exc)
+
     logger.info("OTP KING Bot is starting... Force channel: %s", FORCE_CHANNEL)
-    await dp.start_polling(bot)
+    try:
+        await dp.start_polling(bot)
+    finally:
+        await runner.cleanup()
 
 
 if __name__ == "__main__":
