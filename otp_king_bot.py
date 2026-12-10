@@ -41,51 +41,364 @@ ADMIN_IDS = {
     for x in os.getenv("ADMIN_IDS", "").split(",")
     if x.strip().isdigit()
 }
-CURRENCY = os.getenv("CURRENCY", "RUB").strip()
-PRICE_MULTIPLIER = float(os.getenv("PRICE_MULTIPLIER", "1.2"))
+CURRENCY = os.getenv("CURRENCY", "USD").strip()
+PRICE_MULTIPLIER = float(os.getenv("PRICE_MULTIPLIER", "0.015"))
 DB_PATH = os.getenv("DB_PATH", "otp_king.db").strip()
 
 FIVESIM_BASE_URL = "https://5sim.net/v1"
-SERVICES_PER_PAGE = 16
-COUNTRIES_PER_PAGE = 12
+SERVICES_PER_PAGE = 10
+COUNTRIES_PER_PAGE = 10
 CACHE_TTL_SECONDS = 600  # 10 minutes cache for 5sim catalog
 
+# Popular order matching 5sim homepage
 POPULAR_SERVICES = [
-    "whatsapp",
-    "telegram",
-    "google",
-    "instagram",
+    "amazon",
     "facebook",
+    "telegram",
+    "whatsapp",
+    "google",
     "tiktok",
+    "openai",
+    "instagram",
     "twitter",
     "discord",
     "microsoft",
-    "amazon",
+    "apple",
+    "paypal",
     "uber",
     "netflix",
     "snapchat",
-    "paypal",
-    "openai",
-    "apple",
+    "yahoo",
+    "viber",
+    "steam",
+    "tinder",
+    "linkedin",
+    "airbnb",
+    "ebay",
+    "spotify",
 ]
 
+SERVICE_DISPLAY_NAMES = {
+    "amazon": "Amazon",
+    "facebook": "Facebook",
+    "telegram": "Telegram",
+    "whatsapp": "WhatsApp",
+    "google": "Google / YouTube",
+    "tiktok": "TikTok / Douyin",
+    "openai": "OpenAI / ChatGPT",
+    "instagram": "Instagram / Threads",
+    "twitter": "Twitter / X",
+    "discord": "Discord",
+    "microsoft": "Microsoft",
+    "apple": "Apple",
+    "paypal": "PayPal",
+    "uber": "Uber",
+    "netflix": "Netflix",
+    "snapchat": "Snapchat",
+    "yahoo": "Yahoo",
+    "viber": "Viber",
+    "steam": "Steam",
+    "tinder": "Tinder",
+    "linkedin": "LinkedIn",
+    "airbnb": "Airbnb",
+    "ebay": "eBay",
+    "spotify": "Spotify",
+    "wechat": "WeChat",
+    "signal": "Signal",
+    "line": "LINE",
+    "vkontakte": "VK",
+    "roblox": "Roblox",
+    "binance": "Binance",
+    "coinbase": "Coinbase",
+    "wise": "Wise",
+    "revolut": "Revolut",
+    "shopee": "Shopee",
+    "lazada": "Lazada",
+    "aliexpress": "AliExpress",
+    "temu": "Temu",
+    "shein": "SHEIN",
+    "claude": "Claude AI",
+    "other": "Other Service",
+}
+
 SERVICE_ICONS = {
-    "whatsapp": "🟢",
-    "telegram": "✈️",
-    "google": "🔍",
-    "instagram": "📸",
+    "amazon": "📦",
     "facebook": "📘",
+    "telegram": "✈️",
+    "whatsapp": "🟢",
+    "google": "🔍",
     "tiktok": "🎵",
+    "openai": "🤖",
+    "instagram": "📸",
     "twitter": "🐦",
     "discord": "🎮",
     "microsoft": "🪟",
-    "amazon": "📦",
+    "apple": "🍎",
+    "paypal": "💳",
     "uber": "🚗",
     "netflix": "🎬",
     "snapchat": "👻",
-    "paypal": "💳",
-    "openai": "🤖",
-    "apple": "🍎",
+    "yahoo": "🟣",
+    "viber": "📞",
+    "steam": "🕹",
+    "tinder": "🔥",
+    "linkedin": "💼",
+    "airbnb": "🏠",
+    "ebay": "🛒",
+    "spotify": "🎧",
+    "wechat": "💬",
+    "signal": "🔐",
+    "line": "🟩",
+    "vkontakte": "🔵",
+    "roblox": "🧱",
+    "binance": "🪙",
+    "coinbase": "💰",
+    "wise": "💸",
+    "revolut": "🏦",
+    "shopee": "🛍",
+    "lazada": "🛍",
+    "aliexpress": "📦",
+    "temu": "🛍",
+    "shein": "👗",
+    "claude": "🧠",
+    "gmail": "✉️",
+    "youtube": "▶️",
+    "reddit": "👽",
+    "twitch": "📺",
+    "pinterest": "📌",
+    "bumble": "🐝",
+    "badoo": "💜",
+    "olx": "🏷",
+    "fiverr": "💚",
+    "upwork": "💻",
+    "freelancer": "💻",
+    "nike": "👟",
+    "adidas": "👟",
+    "foodpanda": "🐼",
+    "bolt": "⚡",
+    "grab": "🚕",
+    "lyft": "🚖",
+    "doordash": "🍔",
+    "deliveroo": "🍕",
+    "glovo": "🛵",
+    "other": "🌐",
+}
+
+POPULAR_COUNTRIES = [
+    "england",
+    "usa",
+    "canada",
+    "indonesia",
+    "philippines",
+    "cambodia",
+    "southafrica",
+    "india",
+    "pakistan",
+    "germany",
+    "netherlands",
+    "france",
+    "russia",
+    "brazil",
+    "vietnam",
+    "malaysia",
+    "thailand",
+    "turkey",
+    "ukraine",
+    "poland",
+]
+
+COUNTRY_META: Dict[str, Tuple[str, str]] = {
+    "afghanistan": ("🇦🇫", "Afghanistan"),
+    "albania": ("🇦🇱", "Albania"),
+    "algeria": ("🇩🇿", "Algeria"),
+    "angola": ("🇦🇴", "Angola"),
+    "antiguaandbarbuda": ("🇦🇬", "Antigua & Barbuda"),
+    "argentina": ("🇦🇷", "Argentina"),
+    "armenia": ("🇦🇲", "Armenia"),
+    "aruba": ("🇦🇼", "Aruba"),
+    "australia": ("🇦🇺", "Australia"),
+    "austria": ("🇦🇹", "Austria"),
+    "azerbaijan": ("🇦🇿", "Azerbaijan"),
+    "bahamas": ("🇧🇸", "Bahamas"),
+    "bahrain": ("🇧🇭", "Bahrain"),
+    "bangladesh": ("🇧🇩", "Bangladesh"),
+    "barbados": ("🇧🇧", "Barbados"),
+    "belarus": ("🇧🇾", "Belarus"),
+    "belgium": ("🇧🇪", "Belgium"),
+    "belize": ("🇧🇿", "Belize"),
+    "benin": ("🇧🇯", "Benin"),
+    "bhutan": ("🇧🇹", "Bhutan"),
+    "bih": ("🇧🇦", "Bosnia & Herzegovina"),
+    "bolivia": ("🇧🇴", "Bolivia"),
+    "botswana": ("🇧🇼", "Botswana"),
+    "brazil": ("🇧🇷", "Brazil"),
+    "brunei": ("🇧🇳", "Brunei"),
+    "bulgaria": ("🇧🇬", "Bulgaria"),
+    "burkinafaso": ("🇧🇫", "Burkina Faso"),
+    "burundi": ("🇧🇮", "Burundi"),
+    "cambodia": ("🇰🇭", "Cambodia"),
+    "cameroon": ("🇨🇲", "Cameroon"),
+    "canada": ("🇨🇦", "Canada"),
+    "capeverde": ("🇨🇻", "Cape Verde"),
+    "caymanislands": ("🇰🇾", "Cayman Islands"),
+    "chad": ("🇹🇩", "Chad"),
+    "chile": ("🇨🇱", "Chile"),
+    "china": ("🇨🇳", "China"),
+    "colombia": ("🇨🇴", "Colombia"),
+    "comoros": ("🇰🇲", "Comoros"),
+    "congo": ("🇨🇬", "Congo"),
+    "costarica": ("🇨🇷", "Costa Rica"),
+    "croatia": ("🇭🇷", "Croatia"),
+    "cyprus": ("🇨🇾", "Cyprus"),
+    "czech": ("🇨🇿", "Czech Republic"),
+    "denmark": ("🇩🇰", "Denmark"),
+    "djibouti": ("🇩🇯", "Djibouti"),
+    "dominica": ("🇩🇲", "Dominica"),
+    "dominicana": ("🇩🇴", "Dominican Republic"),
+    "easttimor": ("🇹🇱", "East Timor"),
+    "ecuador": ("🇪🇨", "Ecuador"),
+    "egypt": ("🇪🇬", "Egypt"),
+    "england": ("🇬🇧", "England"),
+    "equatorialguinea": ("🇬🇶", "Equatorial Guinea"),
+    "estonia": ("🇪🇪", "Estonia"),
+    "ethiopia": ("🇪🇹", "Ethiopia"),
+    "finland": ("🇫🇮", "Finland"),
+    "france": ("🇫🇷", "France"),
+    "frenchguiana": ("🇬🇫", "French Guiana"),
+    "gabon": ("🇬🇦", "Gabon"),
+    "gambia": ("🇬🇲", "Gambia"),
+    "georgia": ("🇬🇪", "Georgia"),
+    "germany": ("🇩🇪", "Germany"),
+    "ghana": ("🇬🇭", "Ghana"),
+    "gibraltar": ("🇬🇮", "Gibraltar"),
+    "greece": ("🇬🇷", "Greece"),
+    "grenada": ("🇬🇩", "Grenada"),
+    "guadeloupe": ("🇬🇵", "Guadeloupe"),
+    "guatemala": ("🇬🇹", "Guatemala"),
+    "guinea": ("🇬🇳", "Guinea"),
+    "guineabissau": ("🇬🇼", "Guinea-Bissau"),
+    "guyana": ("🇬🇾", "Guyana"),
+    "haiti": ("🇭🇹", "Haiti"),
+    "honduras": ("🇭🇳", "Honduras"),
+    "hongkong": ("🇭🇰", "Hong Kong"),
+    "hungary": ("🇭🇺", "Hungary"),
+    "iceland": ("🇮🇸", "Iceland"),
+    "india": ("🇮🇳", "India"),
+    "indonesia": ("🇮🇩", "Indonesia"),
+    "iran": ("🇮🇷", "Iran"),
+    "iraq": ("🇮🇶", "Iraq"),
+    "ireland": ("🇮🇪", "Ireland"),
+    "israel": ("🇮🇱", "Israel"),
+    "italy": ("🇮🇹", "Italy"),
+    "ivorycoast": ("🇨🇮", "Ivory Coast"),
+    "jamaica": ("🇯🇲", "Jamaica"),
+    "japan": ("🇯🇵", "Japan"),
+    "jordan": ("🇯🇴", "Jordan"),
+    "kazakhstan": ("🇰🇿", "Kazakhstan"),
+    "kenya": ("🇰🇪", "Kenya"),
+    "kuwait": ("🇰🇼", "Kuwait"),
+    "kyrgyzstan": ("🇰🇬", "Kyrgyzstan"),
+    "laos": ("🇱🇦", "Laos"),
+    "latvia": ("🇱🇻", "Latvia"),
+    "lebanon": ("🇱🇧", "Lebanon"),
+    "lesotho": ("🇱🇸", "Lesotho"),
+    "liberia": ("🇱🇷", "Liberia"),
+    "libya": ("🇱🇾", "Libya"),
+    "lithuania": ("🇱🇹", "Lithuania"),
+    "luxembourg": ("🇱🇺", "Luxembourg"),
+    "macau": ("🇲🇴", "Macau"),
+    "madagascar": ("🇲🇬", "Madagascar"),
+    "malawi": ("🇲🇼", "Malawi"),
+    "malaysia": ("🇲🇾", "Malaysia"),
+    "maldives": ("🇲🇻", "Maldives"),
+    "mali": ("🇲🇱", "Mali"),
+    "malta": ("🇲🇹", "Malta"),
+    "mauritania": ("🇲🇷", "Mauritania"),
+    "mauritius": ("🇲🇺", "Mauritius"),
+    "mexico": ("🇲🇽", "Mexico"),
+    "moldova": ("🇲🇩", "Moldova"),
+    "monaco": ("🇲🇨", "Monaco"),
+    "mongolia": ("🇲🇳", "Mongolia"),
+    "montenegro": ("🇲🇪", "Montenegro"),
+    "montserrat": ("🇲🇸", "Montserrat"),
+    "morocco": ("🇲🇦", "Morocco"),
+    "mozambique": ("🇲🇿", "Mozambique"),
+    "myanmar": ("🇲🇲", "Myanmar"),
+    "namibia": ("🇳🇦", "Namibia"),
+    "nepal": ("🇳🇵", "Nepal"),
+    "netherlands": ("🇳🇱", "Netherlands"),
+    "newcaledonia": ("🇳🇨", "New Caledonia"),
+    "newzealand": ("🇳🇿", "New Zealand"),
+    "nicaragua": ("🇳🇮", "Nicaragua"),
+    "niger": ("🇳🇪", "Niger"),
+    "nigeria": ("🇳🇬", "Nigeria"),
+    "northmacedonia": ("🇲🇰", "North Macedonia"),
+    "norway": ("🇳🇴", "Norway"),
+    "oman": ("🇴🇲", "Oman"),
+    "pakistan": ("🇵🇰", "Pakistan"),
+    "palestine": ("🇵🇸", "Palestine"),
+    "panama": ("🇵🇦", "Panama"),
+    "papuanewguinea": ("🇵🇬", "Papua New Guinea"),
+    "paraguay": ("🇵🇾", "Paraguay"),
+    "peru": ("🇵🇪", "Peru"),
+    "philippines": ("🇵🇭", "Philippines"),
+    "poland": ("🇵🇱", "Poland"),
+    "portugal": ("🇵🇹", "Portugal"),
+    "puertorico": ("🇵🇷", "Puerto Rico"),
+    "qatar": ("🇶🇦", "Qatar"),
+    "reunion": ("🇷🇪", "Reunion"),
+    "romania": ("🇷🇴", "Romania"),
+    "russia": ("🇷🇺", "Russia"),
+    "rwanda": ("🇷🇼", "Rwanda"),
+    "saintkittsandnevis": ("🇰🇳", "Saint Kitts & Nevis"),
+    "saintlucia": ("🇱🇨", "Saint Lucia"),
+    "saintvincentandgrenadines": ("🇻🇨", "Saint Vincent"),
+    "salvador": ("🇸🇻", "El Salvador"),
+    "samoa": ("🇼🇸", "Samoa"),
+    "saotomeandprincipe": ("🇸🇹", "Sao Tome"),
+    "saudiarabia": ("🇸🇦", "Saudi Arabia"),
+    "senegal": ("🇸🇳", "Senegal"),
+    "serbia": ("🇷🇸", "Serbia"),
+    "seychelles": ("🇸🇨", "Seychelles"),
+    "sierraleone": ("🇸🇱", "Sierra Leone"),
+    "singapore": ("🇸🇬", "Singapore"),
+    "slovakia": ("🇸🇰", "Slovakia"),
+    "slovenia": ("🇸🇮", "Slovenia"),
+    "solomonislands": ("🇸🇧", "Solomon Islands"),
+    "somalia": ("🇸🇴", "Somalia"),
+    "southafrica": ("🇿🇦", "South Africa"),
+    "southkorea": ("🇰🇷", "South Korea"),
+    "southsudan": ("🇸🇸", "South Sudan"),
+    "spain": ("🇪🇸", "Spain"),
+    "srilanka": ("🇱🇰", "Sri Lanka"),
+    "sudan": ("🇸🇩", "Sudan"),
+    "suriname": ("🇸🇷", "Suriname"),
+    "swaziland": ("🇸🇿", "Eswatini"),
+    "sweden": ("🇸🇪", "Sweden"),
+    "switzerland": ("🇨🇭", "Switzerland"),
+    "syria": ("🇸🇾", "Syria"),
+    "taiwan": ("🇹🇼", "Taiwan"),
+    "tajikistan": ("🇹🇯", "Tajikistan"),
+    "tanzania": ("🇹🇿", "Tanzania"),
+    "thailand": ("🇹🇭", "Thailand"),
+    "togo": ("🇹🇬", "Togo"),
+    "tonga": ("🇹🇴", "Tonga"),
+    "trinidadandtobago": ("🇹🇹", "Trinidad & Tobago"),
+    "tunisia": ("🇹🇳", "Tunisia"),
+    "turkey": ("🇹🇷", "Turkey"),
+    "turkmenistan": ("🇹🇲", "Turkmenistan"),
+    "uganda": ("🇺🇬", "Uganda"),
+    "ukraine": ("🇺🇦", "Ukraine"),
+    "uae": ("🇦🇪", "UAE"),
+    "unitedarabemirates": ("🇦🇪", "UAE"),
+    "uruguay": ("🇺🇾", "Uruguay"),
+    "usa": ("🇺🇸", "USA"),
+    "uzbekistan": ("🇺🇿", "Uzbekistan"),
+    "venezuela": ("🇻🇪", "Venezuela"),
+    "vietnam": ("🇻🇳", "Vietnam"),
+    "yemen": ("🇾🇪", "Yemen"),
+    "zambia": ("🇿🇲", "Zambia"),
+    "zimbabwe": ("🇿🇼", "Zimbabwe"),
 }
 
 logging.basicConfig(
@@ -93,6 +406,38 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("otp_king")
+
+
+# ==============================================================================
+# FORMATTING HELPERS
+# ==============================================================================
+def format_price(amount: float) -> str:
+    if CURRENCY.upper() == "USD":
+        return f"${amount:.2f}"
+    return f"{amount:.2f} {CURRENCY}"
+
+
+def format_qty(qty: int) -> str:
+    if qty >= 1_000_000:
+        return f"{qty / 1_000_000:.1f}M"
+    if qty >= 1_000:
+        return f"{qty / 1_000:.1f}K"
+    return str(qty)
+
+
+def service_icon(slug: str) -> str:
+    return SERVICE_ICONS.get(slug.lower(), "📱")
+
+
+def service_label(slug: str) -> str:
+    return SERVICE_DISPLAY_NAMES.get(slug.lower(), slug.capitalize())
+
+
+def country_flag_and_name(slug: str) -> Tuple[str, str]:
+    key = slug.lower().replace(" ", "").replace("_", "").replace("-", "")
+    if key in COUNTRY_META:
+        return COUNTRY_META[key]
+    return "🏳️", slug.capitalize()
 
 
 # ==============================================================================
@@ -258,7 +603,7 @@ def get_stats() -> Tuple[int, int]:
 class FiveSimClient:
     def __init__(self, api_key: str) -> None:
         self.api_key = api_key
-        self._services_cache: List[str] = []
+        self._services_cache: List[Dict[str, Any]] = []
         self._services_cache_ts: float = 0.0
         self._prices_cache: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
 
@@ -268,12 +613,13 @@ class FiveSimClient:
             "Accept": "application/json",
         }
 
-    async def get_all_services(self) -> List[str]:
+    async def get_all_services(self) -> List[Dict[str, Any]]:
+        """Returns list of dicts: {slug, name, icon, price, qty} ordered like 5sim."""
         now = time.time()
         if self._services_cache and (now - self._services_cache_ts) < CACHE_TTL_SECONDS:
             return self._services_cache
 
-        services: List[str] = []
+        catalog: Dict[str, Dict[str, Any]] = {}
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -284,20 +630,40 @@ class FiveSimClient:
                     if resp.status == 200:
                         data = await resp.json()
                         if isinstance(data, dict):
-                            services = [
-                                k for k, v in data.items()
-                                if isinstance(v, dict) and v.get("Qty", 0) > 0
-                            ]
+                            for slug, info in data.items():
+                                if not isinstance(info, dict):
+                                    continue
+                                qty = int(info.get("Qty", 0) or 0)
+                                raw_price = float(info.get("Price", 0) or 0)
+                                if qty <= 0:
+                                    continue
+                                catalog[slug] = {
+                                    "slug": slug,
+                                    "name": service_label(slug),
+                                    "icon": service_icon(slug),
+                                    "price": round(raw_price * PRICE_MULTIPLIER, 2) if raw_price > 0 else 0.0,
+                                    "qty": qty,
+                                }
         except Exception as exc:
             logger.warning("Failed to fetch 5sim services: %s", exc)
 
-        if not services:
-            services = list(POPULAR_SERVICES)
+        if not catalog:
+            for slug in POPULAR_SERVICES:
+                catalog[slug] = {
+                    "slug": slug,
+                    "name": service_label(slug),
+                    "icon": service_icon(slug),
+                    "price": 0.0,
+                    "qty": 0,
+                }
 
-        # Put popular services first, then the rest alphabetically
-        popular_present = [s for s in POPULAR_SERVICES if s in services]
-        others = sorted([s for s in services if s not in popular_present])
-        ordered = popular_present + others
+        popular_list = [catalog[s] for s in POPULAR_SERVICES if s in catalog]
+        popular_set = {s["slug"] for s in popular_list}
+        others = sorted(
+            [v for k, v in catalog.items() if k not in popular_set],
+            key=lambda x: (-x["qty"], x["name"]),
+        )
+        ordered = popular_list + others
 
         self._services_cache = ordered
         self._services_cache_ts = now
@@ -321,33 +687,46 @@ class FiveSimClient:
                 ) as resp:
                     if resp.status == 200:
                         data = await resp.json()
-                        # Structure: { product: { country: { operator: { cost, count, rate } } } }
-                        product_map = data.get(service, {}) if isinstance(data, dict) else {}
+                        # 5sim returns: { product: { country: { operator: { cost, count, rate } } } }
+                        product_map = {}
+                        if isinstance(data, dict):
+                            if service in data and isinstance(data[service], dict):
+                                product_map = data[service]
+                            elif len(data) == 1:
+                                only_val = next(iter(data.values()))
+                                if isinstance(only_val, dict):
+                                    product_map = only_val
+
                         for country, operators in product_map.items():
                             if not isinstance(operators, dict):
                                 continue
                             best_op = None
+                            total_count = 0
                             for op_name, info in operators.items():
                                 if not isinstance(info, dict):
                                     continue
-                                count = int(info.get("count", 0))
-                                cost = float(info.get("cost", 0))
+                                count = int(info.get("count", 0) or 0)
+                                cost = float(info.get("cost", 0) or 0)
                                 if count <= 0 or cost <= 0:
                                     continue
+                                total_count += count
                                 if best_op is None or cost < best_op["raw_cost"]:
+                                    flag, cname = country_flag_and_name(country)
                                     best_op = {
                                         "country": country,
+                                        "country_name": cname,
+                                        "flag": flag,
                                         "operator": op_name,
                                         "raw_cost": cost,
                                         "price": round(cost * PRICE_MULTIPLIER, 2),
                                         "count": count,
                                     }
                             if best_op:
+                                best_op["total_count"] = total_count
                                 offers.append(best_op)
         except Exception as exc:
             logger.warning("Failed to fetch 5sim prices for %s: %s", service, exc)
 
-        offers.sort(key=lambda x: x["price"])
         self._prices_cache[service] = (now, offers)
         return offers
 
@@ -435,7 +814,7 @@ fivesim = FiveSimClient(FIVESIM_API_KEY)
 
 
 # ==============================================================================
-# KEYBOARDS & UI HELPERS
+# KEYBOARDS & UI HELPERS (5sim-style)
 # ==============================================================================
 def main_menu_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
@@ -460,20 +839,25 @@ def force_join_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def build_services_keyboard(services: List[str], page: int = 0) -> InlineKeyboardMarkup:
+def build_services_keyboard(services: List[Dict[str, Any]], page: int = 0) -> InlineKeyboardMarkup:
     total_pages = max(1, (len(services) + SERVICES_PER_PAGE - 1) // SERVICES_PER_PAGE)
     page = max(0, min(page, total_pages - 1))
     start = page * SERVICES_PER_PAGE
     chunk = services[start : start + SERVICES_PER_PAGE]
 
-    rows: List[List[InlineKeyboardButton]] = []
-    for i in range(0, len(chunk), 2):
-        row = []
-        for svc in chunk[i : i + 2]:
-            icon = SERVICE_ICONS.get(svc, "📲")
-            label = f"{icon} {svc.capitalize()}"
-            row.append(InlineKeyboardButton(text=label, callback_data=f"svc:{svc}:0"))
-        rows.append(row)
+    rows: List[List[InlineKeyboardButton]] = [
+        [InlineKeyboardButton(text="🔍 Find website or app", callback_data="search_service")]
+    ]
+
+    for item in chunk:
+        icon = item["icon"]
+        name = item["name"]
+        price_str = f"from {format_price(item['price'])}" if item["price"] > 0 else ""
+        qty_str = f"({format_qty(item['qty'])})" if item["qty"] > 0 else ""
+        parts = [p for p in [price_str, qty_str] if p]
+        suffix = f"  •  {' '.join(parts)}" if parts else ""
+        label = f"{icon} {name}{suffix}"
+        rows.append([InlineKeyboardButton(text=label, callback_data=f"svc:{item['slug']}:pop:0")])
 
     nav_row: List[InlineKeyboardButton] = []
     if page > 0:
@@ -483,36 +867,70 @@ def build_services_keyboard(services: List[str], page: int = 0) -> InlineKeyboar
         nav_row.append(InlineKeyboardButton(text="Next ➡️", callback_data=f"svcs:{page + 1}"))
     rows.append(nav_row)
 
-    rows.append([InlineKeyboardButton(text="🔍 Search Service", callback_data="search_service")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def build_countries_keyboard(service: str, offers: List[Dict[str, Any]], page: int = 0) -> InlineKeyboardMarkup:
-    total_pages = max(1, (len(offers) + COUNTRIES_PER_PAGE - 1) // COUNTRIES_PER_PAGE)
+def sort_offers(offers: List[Dict[str, Any]], sort_mode: str) -> List[Dict[str, Any]]:
+    if sort_mode == "cheap":
+        return sorted(offers, key=lambda x: (x["price"], -x.get("total_count", x["count"])))
+    # Default "pop": popular 5sim countries first, then cheapest
+    pop_rank = {c: idx for idx, c in enumerate(POPULAR_COUNTRIES)}
+    return sorted(
+        offers,
+        key=lambda x: (
+            0 if x["country"] in pop_rank else 1,
+            pop_rank.get(x["country"], 999),
+            x["price"],
+        ),
+    )
+
+
+def build_countries_keyboard(
+    service: str,
+    offers: List[Dict[str, Any]],
+    sort_mode: str = "pop",
+    page: int = 0,
+) -> InlineKeyboardMarkup:
+    ordered = sort_offers(offers, sort_mode)
+    total_pages = max(1, (len(ordered) + COUNTRIES_PER_PAGE - 1) // COUNTRIES_PER_PAGE)
     page = max(0, min(page, total_pages - 1))
     start = page * COUNTRIES_PER_PAGE
-    chunk = offers[start : start + COUNTRIES_PER_PAGE]
+    chunk = ordered[start : start + COUNTRIES_PER_PAGE]
 
-    rows: List[List[InlineKeyboardButton]] = []
+    rows: List[List[InlineKeyboardButton]] = [
+        [
+            InlineKeyboardButton(text="🔍 Find country", callback_data=f"search_country:{service}"),
+            InlineKeyboardButton(
+                text="💰 Sort: Cheapest" if sort_mode == "pop" else "⭐ Sort: Popular",
+                callback_data=f"svc:{service}:{'cheap' if sort_mode == 'pop' else 'pop'}:0",
+            ),
+        ]
+    ]
+
     for item in chunk:
-        country = item["country"]
-        operator = item["operator"]
-        price = item["price"]
-        count = item["count"]
-        label = f"🌍 {country.capitalize()} ({operator}) — {price} {CURRENCY} [{count}]"
+        flag = item["flag"]
+        cname = item["country_name"]
+        price_str = format_price(item["price"])
+        qty_str = format_qty(item.get("total_count", item["count"]))
+        label = f"{flag} {cname}  •  {price_str}  ({qty_str})"
         rows.append(
-            [InlineKeyboardButton(text=label, callback_data=f"buy:{service}:{country}:{operator}")]
+            [
+                InlineKeyboardButton(
+                    text=label,
+                    callback_data=f"buy:{service}:{item['country']}:{item['operator']}",
+                )
+            ]
         )
 
     nav_row: List[InlineKeyboardButton] = []
     if page > 0:
-        nav_row.append(InlineKeyboardButton(text="⬅️ Prev", callback_data=f"svc:{service}:{page - 1}"))
+        nav_row.append(InlineKeyboardButton(text="⬅️ Prev", callback_data=f"svc:{service}:{sort_mode}:{page - 1}"))
     nav_row.append(InlineKeyboardButton(text=f"📄 {page + 1}/{total_pages}", callback_data="noop"))
     if page < total_pages - 1:
-        nav_row.append(InlineKeyboardButton(text="Next ➡️", callback_data=f"svc:{service}:{page + 1}"))
+        nav_row.append(InlineKeyboardButton(text="Next ➡️", callback_data=f"svc:{service}:{sort_mode}:{page + 1}"))
     rows.append(nav_row)
 
-    rows.append([InlineKeyboardButton(text="🔙 All Services", callback_data="svcs:0")])
+    rows.append([InlineKeyboardButton(text="🔙 1. Back to Services", callback_data="svcs:0")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -535,11 +953,15 @@ async def is_user_joined(bot: Bot, user_id: int) -> bool:
         return True
     try:
         member = await bot.get_chat_member(chat_id=FORCE_CHANNEL, user_id=user_id)
-        return member.status in {
+        if member.status in {
             ChatMemberStatus.MEMBER,
             ChatMemberStatus.ADMINISTRATOR,
             ChatMemberStatus.CREATOR,
-        }
+        }:
+            return True
+        if member.status == ChatMemberStatus.RESTRICTED and getattr(member, "is_member", False):
+            return True
+        return False
     except (TelegramBadRequest, TelegramForbiddenError) as exc:
         logger.error(
             "Force-join check failed for %s in %s: %s (Make sure bot is Admin in channel!)",
@@ -604,9 +1026,9 @@ async def poll_order_otp(bot: Bot, chat_id: int, order_id: int) -> None:
                     chat_id,
                     f"🎉 <b>OTP Received!</b>\n\n"
                     f"📱 Number: <code>{rec['phone']}</code>\n"
-                    f"📲 Service: <b>{rec['service'].capitalize()}</b>\n"
+                    f"📲 Service: <b>{service_label(rec['service'])}</b>\n"
                     f"🔑 Code: <code>{code}</code>\n"
-                    f"💬 SMS: <i>{full_text}</i>",
+                    f"💬 SMS: <i>{html.escape(str(full_text))}</i>",
                 )
             except Exception as exc:
                 logger.warning("Failed sending OTP to %s: %s", chat_id, exc)
@@ -619,7 +1041,7 @@ async def poll_order_otp(bot: Bot, chat_id: int, order_id: int) -> None:
                     await bot.send_message(
                         chat_id,
                         f"⏱ <b>Order #{order_id} {status}</b>\n\n"
-                        f"OTP receive nahi hua. Aapke wallet mai <b>{amount} {CURRENCY}</b> auto-refund kar diye gaye hain.",
+                        f"OTP receive nahi hua. Aapke wallet mai <b>{format_price(amount)}</b> auto-refund kar diye gaye hain.",
                     )
                 except Exception:
                     pass
@@ -630,7 +1052,8 @@ async def poll_order_otp(bot: Bot, chat_id: int, order_id: int) -> None:
 # FSM STATES
 # ==============================================================================
 class SearchState(StatesGroup):
-    waiting_for_query = State()
+    waiting_for_service = State()
+    waiting_for_country = State()
 
 
 # ==============================================================================
@@ -646,13 +1069,13 @@ async def send_welcome_and_services(message: Message, user_id: int, full_name: s
 
     await message.answer(
         f"👑 <b>Welcome to OTP KING, {html.escape(full_name)}!</b>\n"
-        f"💰 Balance: <b>{bal:.2f} {CURRENCY}</b>\n\n"
+        f"💰 Balance: <b>{format_price(bal)}</b>\n\n"
         "Neeche menu se <b>Services</b>, <b>TopUp</b>, ya <b>Settings</b> select karein.",
         reply_markup=main_menu_keyboard(),
     )
     await message.answer(
-        f"📱 <b>All Services ({len(services)} available)</b>\n"
-        "Koi bhi service select karein number lene ke liye:",
+        f"<b>1. Select service</b> ({len(services)} available)\n"
+        "Kisi bhi service par click karein, phir country select karein:",
         reply_markup=build_services_keyboard(services, page=0),
     )
 
@@ -694,8 +1117,8 @@ async def menu_services(message: Message, bot: Bot, state: FSMContext) -> None:
         return
     services = await fivesim.get_all_services()
     await message.answer(
-        f"📱 <b>All Services ({len(services)} available)</b>\n"
-        "Apni required service select karein:",
+        f"<b>1. Select service</b> ({len(services)} available)\n"
+        "Kisi bhi service par click karein, phir country select karein:",
         reply_markup=build_services_keyboard(services, page=0),
     )
 
@@ -725,7 +1148,7 @@ async def menu_topup(message: Message, bot: Bot, state: FSMContext) -> None:
     await message.answer(
         "💳 <b>TopUp Wallet — OTP KING</b>\n\n"
         f"👤 Your User ID: <code>{user.id}</code>\n"
-        f"💰 Current Balance: <b>{bal:.2f} {CURRENCY}</b>\n\n"
+        f"💰 Current Balance: <b>{format_price(bal)}</b>\n\n"
         "📌 <b>Deposit Method:</b>\n"
         "• JazzCash / EasyPaisa / Bank / USDT\n"
         f"• Payment screenshot aur apna User ID (<code>{user.id}</code>) admin ({SUPPORT_USERNAME}) ko bhejein.\n\n"
@@ -763,7 +1186,7 @@ async def menu_settings(message: Message, bot: Bot, state: FSMContext) -> None:
         "⚙️ <b>Settings & Profile — OTP KING</b>\n\n"
         f"👤 Name: <b>{html.escape(user.full_name)}</b>\n"
         f"🆔 User ID: <code>{user.id}</code>\n"
-        f"💰 Balance: <b>{bal:.2f} {CURRENCY}</b>\n"
+        f"💰 Balance: <b>{format_price(bal)}</b>\n"
         f"📦 Total Orders: <b>{len(orders)}</b>\n"
         f"📢 Channel: {FORCE_CHANNEL}",
         reply_markup=kb,
@@ -785,8 +1208,8 @@ async def cb_services_page(callback: CallbackQuery, bot: Bot) -> None:
     if callback.message:
         try:
             await callback.message.edit_text(
-                f"📱 <b>All Services ({len(services)} available)</b>\n"
-                "Apni required service select karein:",
+                f"<b>1. Select service</b> ({len(services)} available)\n"
+                "Kisi bhi service par click karein, phir country select karein:",
                 reply_markup=build_services_keyboard(services, page=page),
             )
         except TelegramBadRequest:
@@ -798,25 +1221,28 @@ async def cb_services_page(callback: CallbackQuery, bot: Bot) -> None:
 async def cb_search_service(callback: CallbackQuery, bot: Bot, state: FSMContext) -> None:
     if not await require_channel_join(callback, bot):
         return
-    await state.set_state(SearchState.waiting_for_query)
+    await state.set_state(SearchState.waiting_for_service)
     await callback.answer()
     if callback.message:
         await callback.message.answer(
-            "🔍 Service ka naam likh kar bhejein (e.g. <code>whatsapp</code>, <code>google</code>, <code>telegram</code>):"
+            "🔍 Website ya app ka naam likh kar bhejein (e.g. <code>whatsapp</code>, <code>google</code>, <code>openai</code>):"
         )
 
 
-@router.message(SearchState.waiting_for_query)
-async def handle_search_query(message: Message, bot: Bot, state: FSMContext) -> None:
+@router.message(SearchState.waiting_for_service)
+async def handle_search_service(message: Message, bot: Bot, state: FSMContext) -> None:
     if not await require_channel_join(message, bot):
         return
     query = (message.text or "").strip().lower()
     await state.clear()
     services = await fivesim.get_all_services()
-    matches = [s for s in services if query in s.lower()]
+    matches = [
+        s for s in services
+        if query in s["slug"].lower() or query in s["name"].lower()
+    ]
     if not matches:
         await message.answer(
-            f"❌ <b>{html.escape(query)}</b> se koi service nahi mili. Dobara try karein ya All Services dekhein.",
+            f"❌ <b>{html.escape(query)}</b> se koi service nahi mili. All Services neeche hain:",
             reply_markup=build_services_keyboard(services, page=0),
         )
         return
@@ -826,36 +1252,98 @@ async def handle_search_query(message: Message, bot: Bot, state: FSMContext) -> 
     )
 
 
-# --- Callbacks: Country Selection ---
+# --- Callbacks: 2. Select Country & Search Country ---
 @router.callback_query(F.data.startswith("svc:"))
 async def cb_pick_service(callback: CallbackQuery, bot: Bot) -> None:
     if not await require_channel_join(callback, bot):
         return
-    _, service, page_str = callback.data.split(":")
-    page = int(page_str)
-    await callback.answer("⏳ Loading countries & prices...")
+    parts = callback.data.split(":")
+    service = parts[1]
+    if len(parts) == 4:
+        sort_mode = parts[2]
+        page = int(parts[3])
+    else:
+        sort_mode = "pop"
+        page = int(parts[2])
+
+    await callback.answer("⏳ Loading countries...")
 
     offers = await fivesim.get_service_offers(service)
+    icon = service_icon(service)
+    sname = service_label(service)
+
     if not offers:
         if callback.message:
-            await callback.message.edit_text(
-                f"❌ <b>{service.capitalize()}</b> ke liye abhi koi number stock mai nahi hai.",
-                reply_markup=InlineKeyboardMarkup(
-                    inline_keyboard=[[InlineKeyboardButton(text="🔙 All Services", callback_data="svcs:0")]]
-                ),
-            )
+            try:
+                await callback.message.edit_text(
+                    f"❌ {icon} <b>{sname}</b> ke liye abhi koi number stock mai nahi hai.",
+                    reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[[InlineKeyboardButton(text="🔙 1. Back to Services", callback_data="svcs:0")]]
+                    ),
+                )
+            except TelegramBadRequest:
+                pass
         return
 
+    sort_label = "Popular" if sort_mode == "pop" else "Cheapest"
     if callback.message:
         try:
             await callback.message.edit_text(
-                f"🌍 <b>{service.capitalize()} — Select Country</b>\n"
-                f"Available countries: <b>{len(offers)}</b>\n"
+                f"{icon} <b>{sname}</b>\n"
+                f"<b>2. Select country</b> ({len(offers)} available • Sorted by {sort_label})\n"
                 "Buy karne ke liye country par click karein:",
-                reply_markup=build_countries_keyboard(service, offers, page=page),
+                reply_markup=build_countries_keyboard(service, offers, sort_mode=sort_mode, page=page),
             )
         except TelegramBadRequest:
             pass
+
+
+@router.callback_query(F.data.startswith("search_country:"))
+async def cb_search_country(callback: CallbackQuery, bot: Bot, state: FSMContext) -> None:
+    if not await require_channel_join(callback, bot):
+        return
+    service = callback.data.split(":")[1]
+    await state.set_state(SearchState.waiting_for_country)
+    await state.update_data(service=service)
+    await callback.answer()
+    if callback.message:
+        await callback.message.answer(
+            f"🔍 <b>{service_label(service)}</b> ke liye country ka naam likhein "
+            "(e.g. <code>usa</code>, <code>england</code>, <code>pakistan</code>, <code>india</code>):"
+        )
+
+
+@router.message(SearchState.waiting_for_country)
+async def handle_search_country(message: Message, bot: Bot, state: FSMContext) -> None:
+    if not await require_channel_join(message, bot):
+        return
+    data = await state.get_data()
+    service = data.get("service", "")
+    query = (message.text or "").strip().lower()
+    await state.clear()
+
+    if not service:
+        return
+
+    offers = await fivesim.get_service_offers(service)
+    matches = [
+        o for o in offers
+        if query in o["country"].lower() or query in o["country_name"].lower()
+    ]
+    icon = service_icon(service)
+    sname = service_label(service)
+
+    if not matches:
+        await message.answer(
+            f"❌ {icon} <b>{sname}</b> mai <b>{html.escape(query)}</b> nahi mili. Available countries:",
+            reply_markup=build_countries_keyboard(service, offers, sort_mode="pop", page=0),
+        )
+        return
+
+    await message.answer(
+        f"🔍 {icon} <b>{sname}</b> — Country results for '{html.escape(query)}' ({len(matches)} found):",
+        reply_markup=build_countries_keyboard(service, matches, sort_mode="pop", page=0),
+    )
 
 
 # --- Callbacks: Buy Number ---
@@ -881,7 +1369,7 @@ async def cb_buy_number(callback: CallbackQuery, bot: Bot) -> None:
     bal = get_balance(user.id)
     if bal < price:
         await callback.answer(
-            f"❌ Balance kam hai! Required: {price} {CURRENCY}, Your Balance: {bal:.2f} {CURRENCY}",
+            f"❌ Balance kam hai! Required: {format_price(price)}, Your Balance: {format_price(bal)}",
             show_alert=True,
         )
         return
@@ -897,14 +1385,15 @@ async def cb_buy_number(callback: CallbackQuery, bot: Bot) -> None:
     new_bal = change_balance(user.id, -price)
     create_order_record(order_id, user.id, service, country, operator, phone, price, "PENDING")
 
+    flag, cname = country_flag_and_name(country)
     await callback.message.answer(
         "✅ <b>Number Purchased Successfully!</b>\n\n"
         f"🆔 Order ID: <code>{order_id}</code>\n"
-        f"📲 Service: <b>{service.capitalize()}</b>\n"
-        f"🌍 Country: <b>{country.capitalize()}</b> ({operator})\n"
+        f"{service_icon(service)} Service: <b>{service_label(service)}</b>\n"
+        f"{flag} Country: <b>{cname}</b> ({operator})\n"
         f"📱 Phone: <code>{phone}</code>\n"
-        f"💸 Cost: <b>{price} {CURRENCY}</b>\n"
-        f"💰 Remaining Balance: <b>{new_bal:.2f} {CURRENCY}</b>\n\n"
+        f"💸 Cost: <b>{format_price(price)}</b>\n"
+        f"💰 Remaining Balance: <b>{format_price(new_bal)}</b>\n\n"
         "⏳ OTP aate hi yahan auto-send ho jayega...",
         reply_markup=order_action_keyboard(order_id),
     )
@@ -958,12 +1447,12 @@ async def cb_cancel_order(callback: CallbackQuery, bot: Bot) -> None:
     await fivesim.cancel_order(order_id)
     refunded, amount = refund_order_once(order_id, "CANCELED")
     if refunded:
-        await callback.answer(f"✅ Canceled & {amount} {CURRENCY} refunded!", show_alert=True)
+        await callback.answer(f"✅ Canceled & {format_price(amount)} refunded!", show_alert=True)
         if callback.message:
             try:
                 await callback.message.edit_text(
                     f"❌ <b>Order #{order_id} Canceled</b>\n"
-                    f"💰 <b>{amount} {CURRENCY}</b> aapke wallet mai refund kar diye gaye hain."
+                    f"💰 <b>{format_price(amount)}</b> aapke wallet mai refund kar diye gaye hain."
                 )
             except TelegramBadRequest:
                 pass
@@ -985,9 +1474,10 @@ async def cb_my_orders(callback: CallbackQuery, bot: Bot) -> None:
 
     lines = ["📜 <b>Your Last 10 Orders:</b>\n"]
     for o in orders:
+        flag, cname = country_flag_and_name(o["country"])
         otp_txt = f" | OTP: <code>{o['sms_code']}</code>" if o["sms_code"] else ""
         lines.append(
-            f"• <b>#{o['order_id']}</b> {o['service'].capitalize()} ({o['country']}) — "
+            f"• <b>#{o['order_id']}</b> {service_icon(o['service'])} {service_label(o['service'])} ({flag} {cname}) — "
             f"<code>{o['phone']}</code> [{o['status']}]{otp_txt}"
         )
     await callback.answer()
@@ -1019,14 +1509,14 @@ async def cmd_addbal(message: Message, bot: Bot) -> None:
     new_bal = change_balance(target_id, amount)
     await message.answer(
         f"✅ User <code>{target_id}</code> ka balance update ho gaya.\n"
-        f"New Balance: <b>{new_bal:.2f} {CURRENCY}</b>"
+        f"New Balance: <b>{format_price(new_bal)}</b>"
     )
     try:
         await bot.send_message(
             target_id,
             f"💰 <b>TopUp Confirmed!</b>\n"
             f"Aapke wallet mai <b>{amount:+.2f} {CURRENCY}</b> add kiye gaye hain.\n"
-            f"New Balance: <b>{new_bal:.2f} {CURRENCY}</b>",
+            f"New Balance: <b>{format_price(new_bal)}</b>",
         )
     except Exception:
         pass
