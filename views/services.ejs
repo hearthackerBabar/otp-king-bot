@@ -1,0 +1,247 @@
+<%- include('layout_top', { title: 'Services Manager', active: 'services', flash }) %>
+
+<div class="row">
+  <!-- LEFT: Add Service + Fetch from 5sim API -->
+  <div class="col-md-5">
+    <div class="panel panel-default">
+      <div class="panel-heading clearfix">
+        <span style="line-height: 24px;">Add Service (Bot mai sirf yahi show hongi)</span>
+        <button type="button" id="btnFetchCatalog" class="btn btn-xs btn-info pull-right">
+          <span class="glyphicon glyphicon-refresh"></span> Fetch from 5sim API
+        </button>
+      </div>
+      <div class="panel-body">
+        <div id="catalogPickerWrap" style="display:none; margin-bottom: 14px; background: #f9f9f9; border: 1px solid #e5e5e5; padding: 10px; border-radius: 4px;">
+          <label style="font-size: 12px;">Search 5sim Services (click to auto-fill):</label>
+          <input type="text" id="catalogSearch" class="form-control input-sm" placeholder="Type e.g. whatsapp, telegram, google...">
+          <div id="catalogList" style="max-height: 180px; overflow-y: auto; margin-top: 6px; border: 1px solid #ddd; background: #fff;"></div>
+        </div>
+
+        <form method="POST" action="/admin/services/add" enctype="multipart/form-data">
+          <div class="form-group">
+            <label>5sim Service Slug <span class="text-danger">*</span></label>
+            <input type="text" name="slug" id="fSlug" class="form-control input-sm" placeholder="e.g. whatsapp, telegram, google" required>
+          </div>
+          <div class="form-group">
+            <label>Display Name (Bot &amp; App) <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="fName" class="form-control input-sm" placeholder="e.g. WhatsApp" required>
+          </div>
+          <div class="row">
+            <div class="col-xs-4">
+              <div class="form-group">
+                <label>Emoji</label>
+                <input type="text" name="emoji" id="fEmoji" class="form-control input-sm" value="📱">
+              </div>
+            </div>
+            <div class="col-xs-4">
+              <div class="form-group">
+                <label>Custom Ratio</label>
+                <input type="number" step="0.0001" name="ratio" class="form-control input-sm" placeholder="Global (<%= globalRatio %>)">
+              </div>
+            </div>
+            <div class="col-xs-4">
+              <div class="form-group">
+                <label>Sort Order</label>
+                <input type="number" name="sort_order" class="form-control input-sm" value="10">
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Logo / Icon URL (CDN ya image link)</label>
+            <input type="text" name="logo_url" id="fLogoUrl" class="form-control input-sm" placeholder="https://cdn.simpleicons.org/whatsapp">
+          </div>
+          <div class="form-group">
+            <label>OR Upload Icon / Logo Image</label>
+            <input type="file" name="logo_file" accept="image/*" class="form-control input-sm">
+          </div>
+          <div class="checkbox">
+            <label><input type="checkbox" name="enabled" value="1" checked> Active (Show in Telegram Bot &amp; Mini App)</label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            <span class="glyphicon glyphicon-plus"></span> Add Service
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Active / Managed Services Table -->
+  <div class="col-md-7">
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        Managed Services (<%= services.length %>) — Global Ratio: <code><%= globalRatio %></code> (<%= currency %>)
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover" style="margin-bottom:0;">
+          <thead>
+            <tr>
+              <th>Icon</th>
+              <th>Service</th>
+              <th>Ratio</th>
+              <th>Order</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!services.length) { %>
+              <tr><td colspan="6" class="text-center text-muted">Koi service add nahi ki. Left side se "Fetch from 5sim API" karke add karein!</td></tr>
+            <% } %>
+            <% services.forEach(s => { %>
+              <tr>
+                <td class="text-center">
+                  <% if (s.logo_url) { %>
+                    <img src="<%= s.logo_url %>" class="svc-thumb" alt="">
+                  <% } else { %>
+                    <span style="font-size: 20px;"><%= s.emoji || '📱' %></span>
+                  <% } %>
+                </td>
+                <td>
+                  <strong><%= s.emoji %> <%= s.name %></strong><br>
+                  <small class="text-muted">slug: <code><%= s.slug %></code></small>
+                </td>
+                <td>
+                  <% if (s.ratio !== null && s.ratio !== '') { %>
+                    <span class="label label-info"><%= s.ratio %></span>
+                  <% } else { %>
+                    <small class="text-muted">Global (<%= globalRatio %>)</small>
+                  <% } %>
+                </td>
+                <td><%= s.sort_order %></td>
+                <td>
+                  <span class="label label-<%= s.enabled ? 'success' : 'default' %>">
+                    <%= s.enabled ? 'Active' : 'Hidden' %>
+                  </span>
+                </td>
+                <td>
+                  <button type="button" class="btn btn-xs btn-default" data-toggle="modal" data-target="#editSvc<%= s.id %>">Edit</button>
+                  <form method="POST" action="/admin/services/delete/<%= s.id %>" style="display:inline;" onsubmit="return confirm('Delete this service?');">
+                    <button type="submit" class="btn btn-xs btn-danger">Delete</button>
+                  </form>
+                </td>
+              </tr>
+
+              <!-- Edit Modal -->
+              <div class="modal fade" id="editSvc<%= s.id %>" tabindex="-1">
+                <div class="modal-dialog">
+                  <div class="modal-content">
+                    <form method="POST" action="/admin/services/edit/<%= s.id %>" enctype="multipart/form-data">
+                      <div class="modal-header">
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                        <h4 class="modal-title">Edit Service: <%= s.slug %></h4>
+                      </div>
+                      <div class="modal-body">
+                        <div class="form-group">
+                          <label>Display Name</label>
+                          <input type="text" name="name" value="<%= s.name %>" class="form-control" required>
+                        </div>
+                        <div class="row">
+                          <div class="col-xs-4">
+                            <div class="form-group">
+                              <label>Emoji</label>
+                              <input type="text" name="emoji" value="<%= s.emoji %>" class="form-control">
+                            </div>
+                          </div>
+                          <div class="col-xs-4">
+                            <div class="form-group">
+                              <label>Custom Ratio</label>
+                              <input type="number" step="0.0001" name="ratio" value="<%= s.ratio !== null ? s.ratio : '' %>" class="form-control" placeholder="Global">
+                            </div>
+                          </div>
+                          <div class="col-xs-4">
+                            <div class="form-group">
+                              <label>Sort Order</label>
+                              <input type="number" name="sort_order" value="<%= s.sort_order %>" class="form-control">
+                            </div>
+                          </div>
+                        </div>
+                        <div class="form-group">
+                          <label>Logo URL</label>
+                          <input type="text" name="logo_url" value="<%= s.logo_url %>" class="form-control">
+                        </div>
+                        <div class="form-group">
+                          <label>Upload New Logo (optional)</label>
+                          <input type="file" name="logo_file" accept="image/*" class="form-control">
+                        </div>
+                        <div class="checkbox">
+                          <label><input type="checkbox" name="enabled" value="1" <%= s.enabled ? 'checked' : '' %>> Active</label>
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let catalogItems = [];
+  const emojiMap = {
+    whatsapp: "🟢", telegram: "✈️", google: "🔍", facebook: "📘", instagram: "📸",
+    tiktok: "🎵", twitter: "🐦", amazon: "📦", openai: "🤖", discord: "🎮",
+    microsoft: "🪟", apple: "🍎", paypal: "💳", uber: "🚗", netflix: "🎬", snapchat: "👻"
+  };
+
+  document.getElementById("btnFetchCatalog").addEventListener("click", async () => {
+    const btn = document.getElementById("btnFetchCatalog");
+    btn.disabled = true;
+    btn.textContent = "Fetching...";
+    try {
+      const res = await fetch("/admin/api/catalog");
+      const data = await res.json();
+      if (data.ok) {
+        catalogItems = data.items || [];
+        document.getElementById("catalogPickerWrap").style.display = "block";
+        renderCatalog("");
+      } else {
+        alert("Failed: " + (data.error || "Unknown error"));
+      }
+    } catch (e) {
+      alert("Error: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="glyphicon glyphicon-refresh"></span> Fetch from 5sim API';
+    }
+  });
+
+  document.getElementById("catalogSearch").addEventListener("input", (e) => {
+    renderCatalog(e.target.value.trim().toLowerCase());
+  });
+
+  function renderCatalog(q) {
+    const list = catalogItems
+      .filter(i => !q || i.slug.includes(q) || i.name.toLowerCase().includes(q))
+      .slice(0, 40);
+    const el = document.getElementById("catalogList");
+    if (!list.length) {
+      el.innerHTML = '<div style="padding:8px;color:#888;">No matches</div>';
+      return;
+    }
+    el.innerHTML = list.map(i => `
+      <div style="padding:6px 8px; border-bottom:1px solid #eee; cursor:pointer; display:flex; justify-content:space-between;"
+           onclick="pickCatalog('${i.slug}', '${i.name.replace(/'/g, '')}')">
+        <span><strong>${i.name}</strong> <small class="text-muted">(${i.slug})</small></span>
+        <small class="text-success">${i.qty.toLocaleString()} avail</small>
+      </div>
+    `).join("");
+  }
+
+  function pickCatalog(slug, name) {
+    document.getElementById("fSlug").value = slug;
+    document.getElementById("fName").value = name;
+    document.getElementById("fEmoji").value = emojiMap[slug] || "📱";
+    const siSlug = slug === "twitter" ? "x" : slug === "vkontakte" ? "vk" : slug;
+    document.getElementById("fLogoUrl").value = "https://cdn.simpleicons.org/" + siSlug;
+  }
+</script>
+
+<%- include('layout_bottom') %>

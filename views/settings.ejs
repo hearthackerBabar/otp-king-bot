@@ -1,0 +1,131 @@
+<%- include('layout_top', { title: 'API & Settings', active: 'settings', flash }) %>
+
+<div class="row">
+  <div class="col-md-7">
+    <div class="panel panel-default">
+      <div class="panel-heading">5sim API &amp; Pricing Ratio Settings</div>
+      <div class="panel-body">
+        <form method="POST" action="/admin/settings">
+          <div class="form-group">
+            <label>5sim API Key (Bearer Token)</label>
+            <textarea name="fivesim_api_key" rows="3" class="form-control" placeholder="Paste 5sim API Key"><%= settings.fivesim_api_key || '' %></textarea>
+            <p class="help-block">API key change karke save karein — foran live apply ho jayegi!</p>
+          </div>
+          <div class="row">
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label>Currency Symbol / Code</label>
+                <input type="text" name="currency" value="<%= settings.currency || 'USD' %>" class="form-control" placeholder="USD / PKR / RUB">
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label>Global Price Ratio (Provider RUB × Ratio = Sell Price)</label>
+                <input type="number" step="0.0001" name="global_ratio" value="<%= settings.global_ratio || '0.015' %>" class="form-control" required>
+                <p class="help-block">Example: USD ke liye <code>0.015</code>, PKR ke liye <code>4.5</code>, RUB ke liye <code>1.3</code></p>
+              </div>
+            </div>
+          </div>
+
+          <hr>
+          <div class="row">
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label>Force-Join Channel (@username)</label>
+                <input type="text" name="force_channel" value="<%= settings.force_channel || '' %>" class="form-control">
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label>Channel Invite URL</label>
+                <input type="text" name="channel_url" value="<%= settings.channel_url || '' %>" class="form-control">
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label>Support / Admin Telegram Username</label>
+                <input type="text" name="support_username" value="<%= settings.support_username || '' %>" class="form-control">
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label>Mini App Base URL (HTTPS)</label>
+                <input type="text" name="webapp_url" value="<%= settings.webapp_url || '' %>" class="form-control" placeholder="https://your-app.up.railway.app">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>TopUp Instructions (shown in Bot &amp; Mini App)</label>
+            <textarea name="topup_text" rows="3" class="form-control"><%= settings.topup_text || '' %></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+          <button type="button" id="btnTestApi" class="btn btn-info" style="margin-left: 6px;">Test 5sim API &amp; Fetch Balance</button>
+          <span id="apiTestResult" style="margin-left: 10px; font-weight: 600;"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="panel panel-default">
+      <div class="panel-heading">Admin Login Credentials</div>
+      <div class="panel-body">
+        <form method="POST" action="/admin/settings/password">
+          <div class="form-group">
+            <label>Admin Username</label>
+            <input type="text" name="admin_username" value="<%= settings.admin_username || 'admin' %>" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>New Password (leave blank to keep current)</label>
+            <input type="password" name="new_password" class="form-control" placeholder="Enter new password">
+          </div>
+          <button type="submit" class="btn btn-warning">Update Admin Login</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel panel-default">
+      <div class="panel-heading">Provider API Status</div>
+      <div class="panel-body">
+        <% if (providerProfile.ok) { %>
+          <p><strong>Status:</strong> <span class="label label-success">Connected</span></p>
+          <p><strong>Balance:</strong> <code><%= providerProfile.data.balance %> RUB</code></p>
+          <p><strong>Email:</strong> <%= providerProfile.data.email || '—' %></p>
+          <p><strong>Rating:</strong> <%= providerProfile.data.rating || '—' %></p>
+        <% } else { %>
+          <p><strong>Status:</strong> <span class="label label-danger">Disconnected</span></p>
+          <p class="text-danger"><%= providerProfile.error %></p>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById("btnTestApi").addEventListener("click", async () => {
+    const out = document.getElementById("apiTestResult");
+    out.textContent = "Checking...";
+    out.className = "text-muted";
+    try {
+      const res = await fetch("/admin/api/profile");
+      const data = await res.json();
+      if (data.ok) {
+        out.textContent = "✅ Connected! Balance: " + data.data.balance + " RUB";
+        out.className = "text-success";
+      } else {
+        out.textContent = "❌ " + (data.error || "Failed");
+        out.className = "text-danger";
+      }
+    } catch (e) {
+      out.textContent = "❌ " + e.message;
+      out.className = "text-danger";
+    }
+  });
+</script>
+
+<%- include('layout_bottom') %>

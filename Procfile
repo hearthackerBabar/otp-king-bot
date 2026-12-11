@@ -1,1 +1,1 @@
-web: python otp_king_bot.py
+web: node server.js

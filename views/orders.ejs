@@ -1,0 +1,73 @@
+<%- include('layout_top', { title: 'Orders & OTP History', active: 'orders', flash }) %>
+
+<div class="panel panel-default">
+  <div class="panel-heading clearfix">
+    <span style="line-height: 30px;">Orders &amp; OTP History (<%= orders.length %>)</span>
+    <form method="GET" action="/admin/orders" class="form-inline pull-right">
+      <select name="status" class="form-control input-sm">
+        <option value="">All Status</option>
+        <option value="PENDING" <%= status === 'PENDING' ? 'selected' : '' %>>PENDING</option>
+        <option value="RECEIVED" <%= status === 'RECEIVED' ? 'selected' : '' %>>RECEIVED</option>
+        <option value="CANCELED" <%= status === 'CANCELED' ? 'selected' : '' %>>CANCELED</option>
+        <option value="TIMEOUT" <%= status === 'TIMEOUT' ? 'selected' : '' %>>TIMEOUT</option>
+      </select>
+      <input type="text" name="q" value="<%= search %>" class="form-control input-sm" placeholder="Phone, Order ID, User, OTP">
+      <button type="submit" class="btn btn-sm btn-default">Filter</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover" style="margin-bottom:0;">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>User</th>
+          <th>Service</th>
+          <th>Country / Op</th>
+          <th>Phone Number</th>
+          <th>Cost / Sell</th>
+          <th>OTP Code</th>
+          <th>SMS Text</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!orders.length) { %>
+          <tr><td colspan="10" class="text-center text-muted">No orders found.</td></tr>
+        <% } %>
+        <% orders.forEach(o => { %>
+          <tr>
+            <td><code>#<%= o.order_id %></code></td>
+            <td>
+              <%= o.full_name || 'User' %><br>
+              <small class="text-muted"><code><%= o.user_id %></code></small>
+            </td>
+            <td><strong><%= o.service_name %></strong></td>
+            <td><%= o.country %> <small class="text-muted">(<%= o.operator %>)</small></td>
+            <td><code><%= o.phone %></code></td>
+            <td>
+              <small class="text-muted"><%= o.provider_cost %> RUB</small><br>
+              <strong><%= formatPrice(o.sell_price) %></strong>
+            </td>
+            <td>
+              <% if (o.sms_code) { %>
+                <span class="label label-success" style="font-size: 13px;"><%= o.sms_code %></span>
+              <% } else { %>
+                <span class="text-muted">—</span>
+              <% } %>
+            </td>
+            <td><small><%= o.sms_text || '—' %></small></td>
+            <td>
+              <span class="label label-<%= o.status === 'RECEIVED' ? 'success' : o.status === 'PENDING' ? 'warning' : 'default' %>">
+                <%= o.status %>
+              </span>
+            </td>
+            <td><small><%= (o.created_at || '').slice(0, 16).replace('T', ' ') %></small></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('layout_bottom') %>

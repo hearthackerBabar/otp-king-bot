@@ -1,0 +1,126 @@
+<%- include('layout_top', { title: 'Dashboard', active: 'dashboard', flash }) %>
+
+<div class="row">
+  <div class="col-sm-4 col-md-2">
+    <div class="stat-box">
+      <div class="stat-label">Total Users</div>
+      <div class="stat-value"><%= stats.totalUsers %></div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <div class="stat-box">
+      <div class="stat-label">Users Balance</div>
+      <div class="stat-value"><%= formatPrice(stats.totalUserBalance) %></div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <div class="stat-box">
+      <div class="stat-label">Total Orders</div>
+      <div class="stat-value"><%= stats.totalOrders %></div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <div class="stat-box">
+      <div class="stat-label">OTPs Received</div>
+      <div class="stat-value text-success"><%= stats.receivedOrders %></div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <div class="stat-box">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value text-primary"><%= formatPrice(stats.totalRevenue) %></div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-md-2">
+    <div class="stat-box">
+      <div class="stat-label">5sim API Balance</div>
+      <div class="stat-value" style="font-size: 20px;">
+        <% if (providerProfile.ok) { %>
+          <span class="text-success"><%= providerProfile.data.balance %> RUB</span>
+        <% } else { %>
+          <span class="text-danger" style="font-size: 14px;"><%= providerProfile.error %></span>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-7">
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        Recent Orders &amp; OTPs
+        <a href="/admin/orders" class="btn btn-xs btn-default pull-right">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-condensed" style="margin-bottom:0;">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>User</th>
+              <th>Service</th>
+              <th>Phone</th>
+              <th>OTP</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!recentOrders.length) { %>
+              <tr><td colspan="6" class="text-center text-muted">No orders yet.</td></tr>
+            <% } %>
+            <% recentOrders.forEach(o => { %>
+              <tr>
+                <td><code>#<%= o.order_id %></code></td>
+                <td><%= o.full_name || o.user_id %></td>
+                <td><%= o.service_name %> (<%= o.country %>)</td>
+                <td><code><%= o.phone %></code></td>
+                <td><% if (o.sms_code) { %><span class="label label-success"><%= o.sms_code %></span><% } else { %>—<% } %></td>
+                <td>
+                  <span class="label label-<%= o.status === 'RECEIVED' ? 'success' : o.status === 'PENDING' ? 'warning' : 'default' %>">
+                    <%= o.status %>
+                  </span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        Recent Users
+        <a href="/admin/users" class="btn btn-xs btn-default pull-right">Manage Users</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-condensed" style="margin-bottom:0;">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Name</th>
+              <th>Balance</th>
+              <th>Orders</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!recentUsers.length) { %>
+              <tr><td colspan="4" class="text-center text-muted">No users yet.</td></tr>
+            <% } %>
+            <% recentUsers.forEach(u => { %>
+              <tr>
+                <td><code><%= u.user_id %></code></td>
+                <td><%= u.full_name %> <% if (u.username) { %><small class="text-muted">@<%= u.username %></small><% } %></td>
+                <td><strong><%= formatPrice(u.balance) %></strong></td>
+                <td><%= u.order_count %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('layout_bottom') %>

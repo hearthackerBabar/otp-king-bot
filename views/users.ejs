@@ -1,0 +1,74 @@
+<%- include('layout_top', { title: 'Users Management', active: 'users', flash }) %>
+
+<div class="panel panel-default">
+  <div class="panel-heading clearfix">
+    <span style="line-height: 30px;">Users Management (<%= users.length %>)</span>
+    <form method="GET" action="/admin/users" class="form-inline pull-right">
+      <div class="input-group input-group-sm">
+        <input type="text" name="q" value="<%= search %>" class="form-control" placeholder="Search ID, name, @username">
+        <span class="input-group-btn">
+          <button class="btn btn-default" type="submit">Search</button>
+        </span>
+      </div>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover" style="margin-bottom:0;">
+      <thead>
+        <tr>
+          <th>Telegram ID</th>
+          <th>Name / Username</th>
+          <th>Balance</th>
+          <th>Orders</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th style="width: 320px;">Add / Deduct Balance &amp; Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!users.length) { %>
+          <tr><td colspan="7" class="text-center text-muted">No users found.</td></tr>
+        <% } %>
+        <% users.forEach(u => { %>
+          <tr>
+            <td><code><%= u.user_id %></code></td>
+            <td>
+              <strong><%= u.full_name %></strong>
+              <% if (u.username) { %><br><small class="text-muted">@<%= u.username %></small><% } %>
+            </td>
+            <td><strong><%= formatPrice(u.balance) %></strong></td>
+            <td>
+              <a href="/admin/orders?user_id=<%= u.user_id %>" class="btn btn-xs btn-default">
+                <%= u.order_count %> orders
+              </a>
+            </td>
+            <td>
+              <% if (u.is_banned) { %>
+                <span class="label label-danger">Banned</span>
+              <% } else { %>
+                <span class="label label-success">Active</span>
+              <% } %>
+            </td>
+            <td><small><%= (u.joined_at || '').slice(0, 16).replace('T', ' ') %></small></td>
+            <td>
+              <form method="POST" action="/admin/users/balance" class="form-inline" style="display:inline-block;">
+                <input type="hidden" name="user_id" value="<%= u.user_id %>">
+                <input type="number" step="0.01" name="amount" class="form-control input-sm" style="width: 90px;" placeholder="+5 / -5" required>
+                <button type="submit" class="btn btn-sm btn-primary">Update</button>
+              </form>
+              <form method="POST" action="/admin/users/ban" style="display:inline-block; margin-left: 4px;">
+                <input type="hidden" name="user_id" value="<%= u.user_id %>">
+                <input type="hidden" name="banned" value="<%= u.is_banned ? '0' : '1' %>">
+                <button type="submit" class="btn btn-sm btn-<%= u.is_banned ? 'success' : 'danger' %>">
+                  <%= u.is_banned ? 'Unban' : 'Ban' %>
+                </button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('layout_bottom') %>
